@@ -1,11 +1,11 @@
 {
-  "generated": "2026-11-25T12:19:38Z",
+  "generated": "2026-11-28T19:24:54Z",
   "image": "pkg-cache",
   "tags": {
     "latest-amd64": {
-      "app_version": "1.6",
+      "app_version": "1.7",
       "arch": "amd64",
-      "generated": "2026-11-25T12:18:55Z",
+      "generated": "2026-11-28T19:24:21Z",
       "packages": {
         "dotnet": [],
         "freebsd": [
