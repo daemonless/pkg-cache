@@ -41,10 +41,11 @@ services:
       - PKG_CACHE_SIZE=50g  # Max on-disk cache size (nginx max_size), e.g. 10g, 100g, 500g. Keep the /cache volume at least this big.
       - SKIP_CHOWN=true  # Skip the startup recursive chown of /config and /cache once ownership is recorded in /config/.chown_done (default true). Set false to force a chown on every start. The marker lives in /config, so /config must be a persistent volume for the skip to take effect across restarts.
       - PKG_LOG_MAX_SIZE=50m  # Size cap for each on-disk log in /config/log (access.log, error.log), e.g. 10m, 50m, 1g. A log past this is rotated away so /config can't fill; the stats totals are kept separately and survive rotation.
-      - PKG_CACHE_APT=${PKG_CACHE_APT:-false}  # Cache apt repositories (Debian and Ubuntu) under /debian/, /debian-security/, /ubuntu/, /ubuntu-security/ and /ubuntu-ports/: true or false.
-      - PKG_CACHE_DNF=${PKG_CACHE_DNF:-false}  # Cache dnf repositories (Fedora and EPEL) under /fedora/ and /epel/: true or false.
-      - PKG_CACHE_APK=${PKG_CACHE_APK:-false}  # Cache Alpine's apk repositories under /alpine/: true or false.
-      - PKG_CACHE_PACMAN=${PKG_CACHE_PACMAN:-false}  # Cache Arch Linux's pacman repositories under /archlinux/: true or false.
+      - PKG_CACHE_PKG=${PKG_CACHE_PKG:-true}  # Cache FreeBSD pkg repositories and /vuxml/ vulnerability database: true or false.
+      - PKG_CACHE_APT=${PKG_CACHE_APT:-true}  # Cache apt repositories (Debian and Ubuntu) under /debian/, /debian-security/, /ubuntu/, /ubuntu-security/ and /ubuntu-ports/: true or false.
+      - PKG_CACHE_DNF=${PKG_CACHE_DNF:-true}  # Cache dnf repositories (Fedora and EPEL) under /fedora/ and /epel/: true or false.
+      - PKG_CACHE_APK=${PKG_CACHE_APK:-true}  # Cache Alpine's apk repositories under /alpine/: true or false.
+      - PKG_CACHE_PACMAN=${PKG_CACHE_PACMAN:-true}  # Cache Arch Linux's pacman repositories under /archlinux/: true or false.
       - PKG_DEBIAN_UPSTREAM=https://deb.debian.org/debian  # Debian mirror for /debian/, as a URL base.
       - PKG_DEBIAN_SECURITY_UPSTREAM=https://deb.debian.org/debian-security  # Debian security mirror for /debian-security/, as a URL base.
       - PKG_UBUNTU_UPSTREAM=https://archive.ubuntu.com/ubuntu  # Ubuntu mirror for /ubuntu/ (amd64), as a URL base, e.g. https://us.archive.ubuntu.com/ubuntu.
@@ -77,10 +78,11 @@ PKG_UPSTREAM=pkg.FreeBSD.org
 PKG_CACHE_SIZE=50g
 SKIP_CHOWN=true
 PKG_LOG_MAX_SIZE=50m
-PKG_CACHE_APT=${PKG_CACHE_APT:-false}
-PKG_CACHE_DNF=${PKG_CACHE_DNF:-false}
-PKG_CACHE_APK=${PKG_CACHE_APK:-false}
-PKG_CACHE_PACMAN=${PKG_CACHE_PACMAN:-false}
+PKG_CACHE_PKG=${PKG_CACHE_PKG:-true}
+PKG_CACHE_APT=${PKG_CACHE_APT:-true}
+PKG_CACHE_DNF=${PKG_CACHE_DNF:-true}
+PKG_CACHE_APK=${PKG_CACHE_APK:-true}
+PKG_CACHE_PACMAN=${PKG_CACHE_PACMAN:-true}
 PKG_DEBIAN_UPSTREAM=https://deb.debian.org/debian
 PKG_DEBIAN_SECURITY_UPSTREAM=https://deb.debian.org/debian-security
 PKG_UBUNTU_UPSTREAM=https://archive.ubuntu.com/ubuntu
@@ -114,6 +116,7 @@ services:
         - PKG_CACHE_SIZE: !ENV '${PKG_CACHE_SIZE}'
         - SKIP_CHOWN: !ENV '${SKIP_CHOWN}'
         - PKG_LOG_MAX_SIZE: !ENV '${PKG_LOG_MAX_SIZE}'
+        - PKG_CACHE_PKG: !ENV '${PKG_CACHE_PKG}'
         - PKG_CACHE_APT: !ENV '${PKG_CACHE_APT}'
         - PKG_CACHE_DNF: !ENV '${PKG_CACHE_DNF}'
         - PKG_CACHE_APK: !ENV '${PKG_CACHE_APK}'
@@ -175,10 +178,11 @@ services:
       - PKG_CACHE_SIZE=50g
       - SKIP_CHOWN=true
       - PKG_LOG_MAX_SIZE=50m
-      - PKG_CACHE_APT=${PKG_CACHE_APT:-false}
-      - PKG_CACHE_DNF=${PKG_CACHE_DNF:-false}
-      - PKG_CACHE_APK=${PKG_CACHE_APK:-false}
-      - PKG_CACHE_PACMAN=${PKG_CACHE_PACMAN:-false}
+      - PKG_CACHE_PKG=${PKG_CACHE_PKG:-true}
+      - PKG_CACHE_APT=${PKG_CACHE_APT:-true}
+      - PKG_CACHE_DNF=${PKG_CACHE_DNF:-true}
+      - PKG_CACHE_APK=${PKG_CACHE_APK:-true}
+      - PKG_CACHE_PACMAN=${PKG_CACHE_PACMAN:-true}
       - PKG_DEBIAN_UPSTREAM=https://deb.debian.org/debian
       - PKG_DEBIAN_SECURITY_UPSTREAM=https://deb.debian.org/debian-security
       - PKG_UBUNTU_UPSTREAM=https://archive.ubuntu.com/ubuntu
@@ -207,10 +211,11 @@ Open `http://<server>:80` from another machine (the server's own browser can't u
 | `PKG_CACHE_SIZE` | `50g` | Max on-disk cache size (nginx max_size), e.g. 10g, 100g, 500g. Keep the /cache volume at least this big. |
 | `SKIP_CHOWN` | `true` | Skip the startup recursive chown of /config and /cache once ownership is recorded in /config/.chown_done (default true). Set false to force a chown on every start. The marker lives in /config, so /config must be a persistent volume for the skip to take effect across restarts. |
 | `PKG_LOG_MAX_SIZE` | `50m` | Size cap for each on-disk log in /config/log (access.log, error.log), e.g. 10m, 50m, 1g. A log past this is rotated away so /config can't fill; the stats totals are kept separately and survive rotation. |
-| `PKG_CACHE_APT` | `${PKG_CACHE_APT:-false}` | Cache apt repositories (Debian and Ubuntu) under /debian/, /debian-security/, /ubuntu/, /ubuntu-security/ and /ubuntu-ports/: true or false. |
-| `PKG_CACHE_DNF` | `${PKG_CACHE_DNF:-false}` | Cache dnf repositories (Fedora and EPEL) under /fedora/ and /epel/: true or false. |
-| `PKG_CACHE_APK` | `${PKG_CACHE_APK:-false}` | Cache Alpine's apk repositories under /alpine/: true or false. |
-| `PKG_CACHE_PACMAN` | `${PKG_CACHE_PACMAN:-false}` | Cache Arch Linux's pacman repositories under /archlinux/: true or false. |
+| `PKG_CACHE_PKG` | `${PKG_CACHE_PKG:-true}` | Cache FreeBSD pkg repositories and /vuxml/ vulnerability database: true or false. |
+| `PKG_CACHE_APT` | `${PKG_CACHE_APT:-true}` | Cache apt repositories (Debian and Ubuntu) under /debian/, /debian-security/, /ubuntu/, /ubuntu-security/ and /ubuntu-ports/: true or false. |
+| `PKG_CACHE_DNF` | `${PKG_CACHE_DNF:-true}` | Cache dnf repositories (Fedora and EPEL) under /fedora/ and /epel/: true or false. |
+| `PKG_CACHE_APK` | `${PKG_CACHE_APK:-true}` | Cache Alpine's apk repositories under /alpine/: true or false. |
+| `PKG_CACHE_PACMAN` | `${PKG_CACHE_PACMAN:-true}` | Cache Arch Linux's pacman repositories under /archlinux/: true or false. |
 | `PKG_DEBIAN_UPSTREAM` | `https://deb.debian.org/debian` | Debian mirror for /debian/, as a URL base. |
 | `PKG_DEBIAN_SECURITY_UPSTREAM` | `https://deb.debian.org/debian-security` | Debian security mirror for /debian-security/, as a URL base. |
 | `PKG_UBUNTU_UPSTREAM` | `https://archive.ubuntu.com/ubuntu` | Ubuntu mirror for /ubuntu/ (amd64), as a URL base, e.g. https://us.archive.ubuntu.com/ubuntu. |
@@ -245,8 +250,9 @@ catalogs.
 ### Linux package managers
 
 apt (Debian, Ubuntu), dnf (Fedora, EPEL), apk (Alpine) and pacman (Arch
-Linux) can come through the cache too. Each is off until its switch is
-on: `PKG_CACHE_APT`, `PKG_CACHE_DNF`, `PKG_CACHE_APK`, `PKG_CACHE_PACMAN`.
+Linux) are enabled by default too. Turn any family off with
+`PKG_CACHE_APT=false`, `PKG_CACHE_DNF=false`, `PKG_CACHE_APK=false`, or
+`PKG_CACHE_PACMAN=false`.
 They live under their own paths (`/debian/`, `/ubuntu/`, `/fedora/`,
 `/epel/`, `/alpine/`, `/archlinux/`), with the same rules: packages are
 kept, indexes are refreshed every minute, and signatures still verify on

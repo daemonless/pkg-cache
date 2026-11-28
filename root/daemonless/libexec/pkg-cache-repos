@@ -16,7 +16,7 @@ invalid_env() {
 
 # on VAR: the toggle's value, true or false; anything else stops the start.
 on() {
-    eval "v=\${$1:-false}"
+    eval "v=\${$1:-true}"
     case "$v" in
         true|false) echo "$v" ;;
         *) invalid_env "$1" "$v" ;;
@@ -33,10 +33,12 @@ base() {
     echo "$v"
 }
 
+PKG=$(on PKG_CACHE_PKG) || exit 1
 APT=$(on PKG_CACHE_APT) || exit 1
 DNF=$(on PKG_CACHE_DNF) || exit 1
 APK=$(on PKG_CACHE_APK) || exit 1
 PACMAN=$(on PKG_CACHE_PACMAN) || exit 1
+UPSTREAM="${PKG_UPSTREAM:-pkg.FreeBSD.org}"
 
 DEBIAN=$(base PKG_DEBIAN_UPSTREAM https://deb.debian.org/debian) || exit 1
 DEBIAN_SECURITY=$(base PKG_DEBIAN_SECURITY_UPSTREAM https://deb.debian.org/debian-security) || exit 1
@@ -135,10 +137,50 @@ EOF
     RULES='\.(db|files)(\.tar\.[a-z0-9]+)?(\.sig)?$ 1m
 \.pkg\.tar\.[a-z0-9]+(\.sig)?$ 365d'
     repo /archlinux/ "$ARCH" PKG_CACHE_PACMAN "$PACMAN"
+
+    if [ "$PKG" = true ]; then
+        cat <<EOF
+    # Immutable package tarballs — filenames are versioned, a HIT is
+    # always safe, so cache as long as anything still requests them.
+    location ~* /All/.+\.pkg\$ {
+        proxy_cache_valid 200 365d;
+        proxy_pass https://$UPSTREAM\$request_uri;
+    }
+
+    # Mutable catalog/metadata — keep fresh. pkg on FreeBSD 15 fetches
+    # .tzst catalog names alongside the legacy .pkg/.txz ones.
+    location ~* /(meta\.(conf|txz|tzst)|packagesite\.(pkg|txz|tzst)|data\.(pkg|txz|tzst))\$ {
+        proxy_cache_valid 200 1m;
+        proxy_pass https://$UPSTREAM\$request_uri;
+    }
+
+    # pkg audit vulnerability database — point clients at it with
+    # VULNXML_SITE=http://<cache-host>/vuxml/vuln.xml.xz
+    location ^~ /vuxml/ {
+        proxy_cache_valid 200 1h;
+        proxy_set_header Host vuxml.freebsd.org;
+        proxy_ssl_name vuxml.freebsd.org;
+        rewrite ^/vuxml/(.*)\$ /freebsd/\$1 break;
+        proxy_pass https://vuxml.freebsd.org\$uri\$is_args\$args;
+    }
+
+    location / {
+        proxy_cache_valid 200 10m;
+        proxy_pass https://$UPSTREAM\$request_uri;
+    }
+EOF
+    else
+        cat <<EOF
+    location / {
+        default_type text/plain;
+        return 404 "This pkg-cache does not cache FreeBSD pkg repositories. Turn them on with PKG_CACHE_PKG=true.\n";
+    }
+EOF
+    fi
 } > "$CONF"
 
 cat > "$JSON" <<EOF
-{"freebsd":true,"apt":$APT,"dnf":$DNF,"apk":$APK,"pacman":$PACMAN}
+{"freebsd":$PKG,"apt":$APT,"dnf":$DNF,"apk":$APK,"pacman":$PACMAN}
 EOF
 
-echo "[pkg-cache] repos: freebsd apt=$APT dnf=$DNF apk=$APK pacman=$PACMAN"
+echo "[pkg-cache] repos: pkg=$PKG apt=$APT dnf=$DNF apk=$APK pacman=$PACMAN"

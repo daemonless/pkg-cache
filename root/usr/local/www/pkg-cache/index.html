@@ -210,13 +210,13 @@
   function st(s) { return '<span class="st st-' + s.toLowerCase() + '">' + esc(s) + "</span>"; }
 
   const FAMILY = {
-    freebsd: {name: "FreeBSD", covers: "pkg", env: ""},
+    freebsd: {name: "FreeBSD", covers: "pkg", env: "PKG_CACHE_PKG"},
     apt: {name: "Debian and Ubuntu", covers: "apt", env: "PKG_CACHE_APT"},
     dnf: {name: "Fedora and EPEL", covers: "dnf", env: "PKG_CACHE_DNF"},
     apk: {name: "Alpine", covers: "apk", env: "PKG_CACHE_APK"},
     pacman: {name: "Arch Linux", covers: "pacman", env: "PKG_CACHE_PACMAN"},
   };
-  let repos = {freebsd: true};
+  let repos = {freebsd: true, apt: true, dnf: true, apk: true, pacman: true};
   let last = null;
 
   function render(d) {
