@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Package cache</title>
-<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="icon" type="image/png" href="favicon.png">
 <script>
   // The theme fjord and the proxy use, before paint: the stored choice,
   // else the OS. One key across the three, so a browser agrees with itself.
@@ -168,8 +168,8 @@
 
   <footer>
     <span id="since"></span>
-    <a href="/stats.json">stats.json</a>
-    <a href="/healthz">healthz</a>
+    <a href="stats.json">stats.json</a>
+    <a href="healthz">healthz</a>
     <a href="https://daemonless.io/images/pkg-cache/">daemonless.io/images/pkg-cache</a>
   </footer>
 </main>
@@ -271,7 +271,7 @@
   }
 
   // Client setup, one tab per distribution. location.host carries the port.
-  const H = location.host;
+  const H = window.__PKG_CACHE_DEMO_HOST || location.host;
   const IN_BUILD = "In a Containerfile, make it the first <code>RUN</code>, before anything is installed.";
   const DISTROS = [
     {id: "freebsd", name: "FreeBSD", family: "freebsd", steps: () => [
@@ -392,7 +392,7 @@ pacman -Syu`},
 
   async function loadRepos() {
     try {
-      const res = await fetch("/repos.json", {cache: "no-store"});
+      const res = await fetch("repos.json", {cache: "no-store"});
       if (res.ok) repos = await res.json();
     } catch (e) {}
     renderSetup();
@@ -401,7 +401,7 @@ pacman -Syu`},
 
   async function refresh() {
     try {
-      const res = await fetch("/stats.json", {cache: "no-store"});
+      const res = await fetch("stats.json", {cache: "no-store"});
       if (!res.ok) throw new Error(res.status);
       render(await res.json());
       $("dot").classList.remove("warn");
