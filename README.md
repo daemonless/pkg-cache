@@ -18,12 +18,66 @@ Managed FreeBSD pkg caching appliance — proxies pkg.FreeBSD.org to speed up pa
 | **Source** | [https://github.com/daemonless/pkg-cache](https://github.com/daemonless/pkg-cache) |
 | **Website** | [https://daemonless.io/images/pkg-cache/](https://daemonless.io/images/pkg-cache/) |
 
-## Version Tags
-| Tag | Description | Best For |
-| :--- | :--- | :--- |
-| `latest` | **daemonless Appliance**. Managed FreeBSD pkg cache proxy built on nginx-base. | Most users — recommended. |
+### How it works
+
+Package files (`*.pkg`) are cached for 365 days — their filenames are
+versioned and immutable, so a HIT is always safe. Catalog metadata
+(`meta.conf`, `packagesite.*`, `data.*`) is cached for 1 minute instead,
+so `pkg` keeps resolving the latest updates without serving stale
+catalogs.
+
+### Linux package managers
+
+apt (Debian, Ubuntu), dnf (Fedora, EPEL), apk (Alpine) and pacman (Arch
+Linux) are enabled by default too. Turn any family off with
+`PKG_CACHE_APT=false`, `PKG_CACHE_DNF=false`, `PKG_CACHE_APK=false`, or
+`PKG_CACHE_PACMAN=false`.
+They live under their own paths (`/debian/`, `/ubuntu/`, `/fedora/`,
+`/epel/`, `/alpine/`, `/archlinux/`), with the same rules: packages are
+kept, indexes are refreshed every minute, and signatures still verify on
+the client. The landing page has the command for each distribution, with
+this cache's address filled in. Every family shares `PKG_CACHE_SIZE`:
+with Debian, Ubuntu or Fedora on, give it more than FreeBSD alone needs.
+
+### Pointing clients at the cache
+
+On a build host (or any FreeBSD box), drop in
+`/usr/local/etc/pkg/repos/FreeBSD.conf`:
+
+```ini
+FreeBSD: {
+  url: "http://<cache-host>/${ABI}/quarterly",
+  mirror_type: "none",
+  signature_type: "fingerprints",
+  fingerprints: "/usr/share/keys/pkg",
+  enabled: yes
+}
+```
+
+Use plain `http://`, not `pkg+http://` — pkg on FreeBSD 15 rejects the
+`pkg+` scheme unless `mirror_type` is `srv`.
+
+Then `pkg update` fetches through the cache — first pull is a MISS,
+everything after is a HIT, and package signatures still verify end-to-end.
+
+`pkg audit` can use the cache too — the appliance proxies the FreeBSD
+vulnerability database at `/vuxml/`:
+
+```sh
+echo 'VULNXML_SITE = "http://<cache-host>/vuxml/vuln.xml.xz";' >> /usr/local/etc/pkg.conf
+```
+
+No nginx config is required; the appliance renders its managed config at startup from environment variables. Size the `/cache` volume to at least `PKG_CACHE_SIZE` (default 50G — a full set of packages for one FreeBSD release and arch is around 10G).
+
+### Stats
+
+Open `http://<cache-host>/` in a browser. The landing page shows the hit
+rate, bytes served from cache versus fetched upstream, cache disk usage,
+top clients and the most recent requests, refreshed every few seconds.
+Nothing to enable; the same numbers are at `/stats.json`.
 
 ## Prerequisites
+
 Before deploying, ensure your host environment is ready. See the [Quick Start Guide](https://daemonless.io/guides/quick-start) for host setup instructions.
 
 ## Deployment
@@ -160,6 +214,14 @@ Save the files above, then run `appjail-director up`.
 >
 > To avoid exposing ports, just remove the `expose` option in your `appjail-director.yml` or from your command-line arguments.
 
+### Fjord
+
+Install and manage **Daemonless pkg cache** on FreeBSD with [fjord](https://fjord.daemonless.io):
+
+```bash
+fjord install pkg-cache
+```
+
 ### Bastille
 
 > [!WARNING]
@@ -239,64 +301,10 @@ Open `http://<server>:80` from another machine (the server's own browser can't u
 |------|----------|-------------|
 | `80` | TCP | HTTP — pkg clients point their FreeBSD.conf url here; browsers get the stats page |
 
-### How it works
-
-Package files (`*.pkg`) are cached for 365 days — their filenames are
-versioned and immutable, so a HIT is always safe. Catalog metadata
-(`meta.conf`, `packagesite.*`, `data.*`) is cached for 1 minute instead,
-so `pkg` keeps resolving the latest updates without serving stale
-catalogs.
-
-### Linux package managers
-
-apt (Debian, Ubuntu), dnf (Fedora, EPEL), apk (Alpine) and pacman (Arch
-Linux) are enabled by default too. Turn any family off with
-`PKG_CACHE_APT=false`, `PKG_CACHE_DNF=false`, `PKG_CACHE_APK=false`, or
-`PKG_CACHE_PACMAN=false`.
-They live under their own paths (`/debian/`, `/ubuntu/`, `/fedora/`,
-`/epel/`, `/alpine/`, `/archlinux/`), with the same rules: packages are
-kept, indexes are refreshed every minute, and signatures still verify on
-the client. The landing page has the command for each distribution, with
-this cache's address filled in. Every family shares `PKG_CACHE_SIZE`:
-with Debian, Ubuntu or Fedora on, give it more than FreeBSD alone needs.
-
-### Pointing clients at the cache
-
-On a build host (or any FreeBSD box), drop in
-`/usr/local/etc/pkg/repos/FreeBSD.conf`:
-
-```ini
-FreeBSD: {
-  url: "http://<cache-host>/${ABI}/quarterly",
-  mirror_type: "none",
-  signature_type: "fingerprints",
-  fingerprints: "/usr/share/keys/pkg",
-  enabled: yes
-}
-```
-
-Use plain `http://`, not `pkg+http://` — pkg on FreeBSD 15 rejects the
-`pkg+` scheme unless `mirror_type` is `srv`.
-
-Then `pkg update` fetches through the cache — first pull is a MISS,
-everything after is a HIT, and package signatures still verify end-to-end.
-
-`pkg audit` can use the cache too — the appliance proxies the FreeBSD
-vulnerability database at `/vuxml/`:
-
-```sh
-echo 'VULNXML_SITE = "http://<cache-host>/vuxml/vuln.xml.xz";' >> /usr/local/etc/pkg.conf
-```
-
-No nginx config is required; the appliance renders its managed config at startup from environment variables. Size the `/cache` volume to at least `PKG_CACHE_SIZE` (default 50G — a full set of packages for one FreeBSD release and arch is around 10G).
-
-### Stats
-
-Open `http://<cache-host>/` in a browser. The landing page shows the hit
-rate, bytes served from cache versus fetched upstream, cache disk usage,
-top clients and the most recent requests, refreshed every few seconds.
-Nothing to enable; the same numbers are at `/stats.json`.
-
+## Version Tags
+| Tag | Description | Best For |
+| :--- | :--- | :--- |
+| `latest` | **daemonless Appliance**. Managed FreeBSD pkg cache proxy built on nginx-base. | Most users — recommended. |
 
 **Architectures:** amd64, aarch64
 **User:** `bsd` (UID/GID via PUID/PGID, defaults to 1000:1000)
